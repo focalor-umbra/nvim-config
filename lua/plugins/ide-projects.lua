@@ -6,7 +6,8 @@ return { -- File tree
     config = function()
         require("nvim-tree").setup {
             view = {
-                width = 35
+                width = 35,
+                side = "left"
             },
             renderer = {
                 group_empty = true
@@ -14,6 +15,7 @@ return { -- File tree
             update_focused_file = {
                 enable = true
             },
+            update_cwd = true,
             filters = {
                 dotfiles = false
             },
@@ -31,7 +33,27 @@ return { -- File tree
             end
         end
         vim.api.nvim_create_autocmd({"VimEnter"}, {
-            callback = open_nvim_tree
+            callback = function(data)
+                open_nvim_tree(data)
+                if vim.fn.argc() == 0 then
+                    local ok, projects = pcall(function()
+                        return require("telescope").extensions.projects.projects
+                    end)
+                    if ok and type(projects) == "function" then
+                        vim.schedule(function()
+                            pcall(projects)
+                        end)
+                    end
+                end
+            end
+        })
+
+        vim.api.nvim_create_autocmd({"DirChanged"}, {
+            callback = function()
+                pcall(function()
+                    require("nvim-tree.api").tree.open()
+                end)
+            end
         })
         vim.keymap.set("n", "<leader>e", ":NvimTreeToggle<CR>", {
             desc = "Toggle File Tree"
@@ -42,8 +64,8 @@ return { -- File tree
     "ahmedkhalf/project.nvim",
     config = function()
         require("project_nvim").setup {
-            detection_methods = {"pattern"},
-            patterns = {".git", "Makefile", "package.json", "pyproject.toml"}
+            detection_methods = {"lsp", "pattern"},
+            patterns = {".git", "_darcs", ".hg", ".bzr", ".svn", "Makefile", "package.json"}
         }
         require("telescope").load_extension("projects")
     end
