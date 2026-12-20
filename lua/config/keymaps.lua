@@ -1,40 +1,21 @@
-vim.keymap.set("n", "<D-P>", "<cmd>Telescope commands<cr>", {
-    desc = "Command Palette"
-})
-vim.keymap.set("n", "<leader>P", "<cmd>Telescope commands<cr>", {
-    desc = "Command Palette"
-})
+local palette = function() require("config.toolbar").commands() end
+local files = function() require("config.toolbar").files() end
 
-vim.keymap.set("n", "<leader>fp", function()
-    require("telescope").extensions.projects.projects({
-        attach_mappings = function(_, map)
-            local actions = require("telescope.actions")
-            local action_state = require("telescope.actions.state")
+-- F13/F14 are transport keys sent by WezTerm for macOS shortcuts.
+for _, key in ipairs({ "<C-M-S-p>", "<F13>" }) do
+    vim.keymap.set({ "n", "i", "v", "t" }, key, palette, { desc = "Command Palette" })
+end
+vim.keymap.set("n", "<leader>P", palette, { desc = "Command Palette" })
+for _, key in ipairs({ "<D-p>", "<F14>" }) do
+    vim.keymap.set({ "n", "i", "v", "t" }, key, files, { desc = "Quick Open" })
+end
+vim.keymap.set("n", "<leader>fp", function() Snacks.picker.projects() end, { desc = "Projects" })
+vim.keymap.set({ "n", "i", "v" }, "<D-s>", "<cmd>write<cr>", { desc = "Save File" })
+vim.keymap.set("n", "<D-b>", function() Snacks.explorer() end, { desc = "Toggle Explorer" })
 
-            map("i", "<CR>", function(prompt_bufnr)
-                actions.select_default(prompt_bufnr)
-                vim.defer_fn(function()
-                    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-                        if vim.bo[buf].filetype == "alpha" then
-                            vim.api.nvim_buf_delete(buf, {
-                                force = true
-                            })
-                        end
-                    end
-
-                    local ok, neo_tree = pcall(require, "neo-tree.command")
-                    if ok then
-                        neo_tree.execute({
-                            action = "show",
-                            dir = vim.fn.getcwd()
-                        })
-                    end
-                end, 100)
-            end)
-
-            return true
-        end
-    })
-end, {
-    desc = "Projects (with Neo-tree)"
-})
+-- Named editor actions are discoverable from the command palette.
+vim.api.nvim_create_user_command("Explorer", function() Snacks.explorer() end, { desc = "View: Explorer" })
+vim.api.nvim_create_user_command("SearchInFiles", function() Snacks.picker.grep() end, { desc = "Search: Find in Files" })
+vim.api.nvim_create_user_command("CodexChat", function()
+    require("config.toolbar").codex()
+end, { desc = "Codex: Open Current Project" })
